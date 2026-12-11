@@ -14,7 +14,7 @@ feedback is clustered into themes and every AI claim is checked against real res
 
 | Milestone | What it adds | State |
 |---|---|---|
-| M0 | Repository, schema + migration, seed data, login, role guard, dashboard shell | in progress |
+| M0 | Repository, schema + migration, seed data, login, role guard, dashboard shell | **done** |
 | M1 | Event CRUD, publish/close, public event page | next |
 | M2 | Registration, QR tickets, email | |
 | M3 | Scanner + atomic duplicate-proof check-in | |
