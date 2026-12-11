@@ -1,4 +1,4 @@
-import { count, desc, sql } from "drizzle-orm";
+import { count, desc } from "drizzle-orm";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,18 +38,31 @@ export default async function OrganizerDashboardPage() {
   const [registrationCount] = await db.select({ value: count() }).from(registrations);
   const [checkInCount] = await db.select({ value: count() }).from(checkIns);
 
-  const eventRows = await db
-    .select({
-      id: events.id,
-      name: events.name,
-      slug: events.slug,
-      status: events.status,
-      startsAt: events.startsAt,
-      registered: sql<number>`(select count(*)::int from ${registrations} where ${registrations.eventId} = ${events.id})`,
-      attended: sql<number>`(select count(*)::int from ${checkIns} where ${checkIns.eventId} = ${events.id})`,
-    })
-    .from(events)
-    .orderBy(desc(events.startsAt));
+  // Per-event numbers, computed by Postgres with GROUP BY. Two small aggregate
+  // queries are merged by event id — the table itself is never pulled into JS.
+  const [eventRows, registrationsByEvent, checkInsByEvent] = await Promise.all([
+    db
+      .select({
+        id: events.id,
+        name: events.name,
+        slug: events.slug,
+        status: events.status,
+        startsAt: events.startsAt,
+      })
+      .from(events)
+      .orderBy(desc(events.startsAt)),
+    db
+      .select({ eventId: registrations.eventId, value: count() })
+      .from(registrations)
+      .groupBy(registrations.eventId),
+    db
+      .select({ eventId: checkIns.eventId, value: count() })
+      .from(checkIns)
+      .groupBy(checkIns.eventId),
+  ]);
+
+  const registeredByEvent = new Map(registrationsByEvent.map((row) => [row.eventId, row.value]));
+  const attendedByEvent = new Map(checkInsByEvent.map((row) => [row.eventId, row.value]));
 
   const stats = [
     { label: "Events", value: eventCount?.value ?? 0 },
@@ -118,8 +131,12 @@ export default async function OrganizerDashboardPage() {
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                       {dateFormatter.format(event.startsAt)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{event.registered}</TableCell>
-                    <TableCell className="text-right tabular-nums">{event.attended}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {registeredByEvent.get(event.id) ?? 0}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {attendedByEvent.get(event.id) ?? 0}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
