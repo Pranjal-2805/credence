@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession, homeForRole } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: "Sign in · Credence" };
+export const metadata = { title: "Sign in" };
 
 /**
  * /login — one login page for both roles.

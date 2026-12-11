@@ -13,7 +13,7 @@ import {
 import { db } from "@/db";
 import { checkIns, events, registrations } from "@/db/schema";
 
-export const metadata = { title: "Dashboard · Credence" };
+export const metadata = { title: "Dashboard" };
 
 const dateFormatter = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
