@@ -1,6 +1,7 @@
 import { count, desc } from "drizzle-orm";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { EventStatusBadge } from "@/components/event-status-badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -12,16 +13,9 @@ import {
 } from "@/components/ui/table";
 import { db } from "@/db";
 import { checkIns, events, registrations } from "@/db/schema";
+import { formatEventDateTime } from "@/lib/datetime";
 
 export const metadata = { title: "Dashboard" };
-
-const dateFormatter = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
-
-const statusVariant = {
-  draft: "outline",
-  published: "default",
-  closed: "secondary",
-} as const;
 
 /**
  * /organizer — the dashboard.
@@ -79,9 +73,9 @@ export default async function OrganizerDashboardPage() {
             Events, registrations and attendance at a glance.
           </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Milestone M0 · event creation arrives in M1
-        </p>
+        <Button asChild>
+          <Link href="/organizer/events/new">New event</Link>
+        </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -99,13 +93,13 @@ export default async function OrganizerDashboardPage() {
         <CardHeader>
           <CardTitle>Events</CardTitle>
           <CardDescription>
-            Seeded demo data. A ticket from one event must be rejected by the other.
+            Open an event to edit details, publish it, or close it when it&apos;s over.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {eventRows.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No events yet. Run <code className="font-mono">npm run seed</code> to load the demo data.
+              No events yet. Create your first event to get a public page.
             </p>
           ) : (
             <Table>
@@ -116,26 +110,42 @@ export default async function OrganizerDashboardPage() {
                   <TableHead>Starts</TableHead>
                   <TableHead className="text-right">Registered</TableHead>
                   <TableHead className="text-right">Checked in</TableHead>
+                  <TableHead className="text-right">
+                    <span className="sr-only">Manage</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {eventRows.map((event) => (
                   <TableRow key={event.id}>
                     <TableCell>
-                      <div className="font-medium">{event.name}</div>
+                      <Link
+                        href={`/organizer/events/${event.id}`}
+                        className="font-medium underline-offset-4 hover:underline"
+                      >
+                        {event.name}
+                      </Link>
                       <div className="text-xs text-muted-foreground">/e/{event.slug}</div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={statusVariant[event.status]}>{event.status}</Badge>
+                      <EventStatusBadge status={event.status} />
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {dateFormatter.format(event.startsAt)}
+                      {formatEventDateTime(event.startsAt)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {registeredByEvent.get(event.id) ?? 0}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {attendedByEvent.get(event.id) ?? 0}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Link
+                        href={`/organizer/events/${event.id}`}
+                        className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        Manage
+                      </Link>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -144,14 +154,6 @@ export default async function OrganizerDashboardPage() {
           )}
         </CardContent>
       </Card>
-
-      <p className="text-sm text-muted-foreground">
-        Next:{" "}
-        <Link href="/" className="underline underline-offset-4 hover:text-foreground">
-          back to the landing page
-        </Link>
-        . In M1 this page gains a “New event” button and publish/close actions.
-      </p>
     </div>
   );
 }
