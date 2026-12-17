@@ -15,8 +15,8 @@ feedback is clustered into themes and every AI claim is checked against real res
 | Milestone | What it adds | State |
 |---|---|---|
 | M0 | Repository, schema + migration, seed data, login, role guard, dashboard shell | **done** |
-| M1 | Event CRUD, publish/close, public event page | next |
-| M2 | Registration, QR tickets, email | |
+| M1 | Event CRUD, publish/close, public event page | **done** |
+| M2 | Registration, QR tickets, email | next |
 | M3 | Scanner + atomic duplicate-proof check-in | |
 | M4 | Certificates + public verification | |
 | M5 | AI feedback themes + validated recap | |
@@ -80,6 +80,7 @@ Participants never log in — they use the public event link.
 
 | Rule | Code |
 |---|---|
+| Event lifecycle is one-way: draft → published → closed | `src/app/api/events/[id]/status/route.ts` — the expected status is repeated in each UPDATE's WHERE clause. Closed events and published slugs are locked in `src/app/api/events/[id]/route.ts` |
 | One registration per email per event | `registrations_event_email_unique` in `src/db/schema.ts` |
 | **A person can be checked in only once** | `UNIQUE(check_ins.registration_id)` in `src/db/schema.ts` |
 | A ticket cannot be reused by a different event | the atomic `INSERT … SELECT … ON CONFLICT DO NOTHING` in `src/app/api/scan/route.ts` (M3) |
