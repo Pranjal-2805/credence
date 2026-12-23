@@ -109,6 +109,26 @@ export async function requireRole(role: SessionRole): Promise<SessionUser> {
   return session;
 }
 
+/**
+ * Like requireRole, but accepts more than one role. Used by /scan, where both
+ * staff and organizers are allowed. Not logged in -> /login?next=…; a role that
+ * is not on the list -> that user's own home page.
+ */
+export async function requireAnyRole(roles: SessionRole[]): Promise<SessionUser> {
+  const session = await getSession();
+
+  if (!session) {
+    const next = roles.includes("staff") ? "/scan" : "/organizer";
+    redirect(`/login?next=${encodeURIComponent(next)}`);
+  }
+
+  if (!roles.includes(session.role)) {
+    redirect(homeForRole(session.role));
+  }
+
+  return session;
+}
+
 /** Home page for a role, used right after login. */
 export function homeForRole(role: SessionRole): string {
   return role === "organizer" ? "/organizer" : "/scan";

@@ -13,12 +13,13 @@ export type ApiGuard =
   | { session: null; response: NextResponse };
 
 /**
- * Checks the session cookie for an API request.
- *   - not signed in            -> 401 { error }
- *   - signed in with wrong role -> 403 { error }
- *   - right role               -> { session, response: null }
+ * Checks the session cookie for an API request and requires one of the given
+ * roles.
+ *   - not signed in              -> 401 { error }
+ *   - signed in with wrong role  -> 403 { error }
+ *   - role allowed               -> { session, response: null }
  */
-export async function requireApiRole(role: SessionRole): Promise<ApiGuard> {
+export async function requireApiAnyRole(roles: SessionRole[]): Promise<ApiGuard> {
   const session = await getSession();
 
   if (!session) {
@@ -28,17 +29,27 @@ export async function requireApiRole(role: SessionRole): Promise<ApiGuard> {
     };
   }
 
-  if (session.role !== role) {
+  if (!roles.includes(session.role)) {
     return {
       session: null,
       response: NextResponse.json(
-        { error: `This action requires the ${role} role.` },
+        {
+          error:
+            roles.length === 1
+              ? `This action requires the ${roles[0]} role.`
+              : "Your role cannot perform this action.",
+        },
         { status: 403 },
       ),
     };
   }
 
   return { session, response: null };
+}
+
+/** Shorthand for endpoints that allow exactly one role. */
+export function requireApiRole(role: SessionRole): Promise<ApiGuard> {
+  return requireApiAnyRole([role]);
 }
 
 /**

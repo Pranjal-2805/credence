@@ -24,6 +24,9 @@ export default async function OrganizerLayout({ children }: { children: React.Re
               <Link href="/organizer" className="hover:text-foreground">
                 Dashboard
               </Link>
+              <Link href="/scan" className="hover:text-foreground">
+                Scanner
+              </Link>
             </nav>
           </div>
 

@@ -96,6 +96,14 @@ export default async function OrganizerEventPage({ params }: PageProps) {
           <Button asChild variant="outline" size="sm">
             <Link href={`/organizer/events/${event.id}/registrations`}>Registrations</Link>
           </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/organizer/events/${event.id}/attendance`}>Attendance</Link>
+          </Button>
+          {event.status === "published" ? (
+            <Button asChild size="sm">
+              <Link href={`/scan?event=${event.id}`}>Open scanner</Link>
+            </Button>
+          ) : null}
           {event.status !== "closed" ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/organizer/events/${event.id}/edit`}>Edit details</Link>
@@ -214,8 +222,7 @@ export default async function OrganizerEventPage({ params }: PageProps) {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Next milestones: door scanning with duplicate-proof check-in (M3), certificates and public
-        verification (M4), AI feedback recap (M5).
+        Next milestones: certificates and public verification (M4), AI feedback recap (M5).
       </p>
     </div>
   );

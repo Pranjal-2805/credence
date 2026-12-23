@@ -164,6 +164,68 @@ export type RegistrationInput = z.infer<typeof registrationSchema>;
 export const resendTicketSchema = z.object({ email: emailField });
 export type ResendTicketInput = z.infer<typeof resendTicketSchema>;
 
+// ---------------------------------------------------------------------------
+// Door check-in (scan). Two ways in: the QR payload (raw token, or a ticket
+// URL) or the human fallback code printed under the QR (TICKET-123456).
+//
+// The body may be { eventId, token } for QR or { eventId, method: "manual",
+// ticketCode }. After parsing, the value is narrowed to one of two shapes.
+// ---------------------------------------------------------------------------
+
+const TICKET_CODE_PATTERN = /^TICKET-\d{6}$/;
+
+function isManualScan(value: { method?: "qr" | "manual"; ticketCode?: string }): boolean {
+  return (
+    value.method === "manual" || (value.method === undefined && value.ticketCode !== undefined)
+  );
+}
+
+export const scanSchema = z
+  .object({
+    eventId: uuidSchema,
+    method: z.enum(["qr", "manual"]).optional(),
+    token: z.string().trim().max(2048, "QR payload is too long").optional(),
+    ticketCode: z.string().trim().max(40, "Ticket code is too long").optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (isManualScan(value)) {
+      if (!value.ticketCode) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ticketCode"],
+          message: "Enter a ticket code like TICKET-123456",
+        });
+      } else if (!TICKET_CODE_PATTERN.test(value.ticketCode.toUpperCase())) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ticketCode"],
+          message: "Enter a ticket code like TICKET-123456",
+        });
+      }
+    } else if (!value.token) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["token"],
+        message: "Ticket QR payload is required",
+      });
+    }
+  })
+  .transform((value) =>
+    isManualScan(value)
+      ? {
+          eventId: value.eventId,
+          method: "manual" as const,
+          ticketCode: (value.ticketCode ?? "").toUpperCase(),
+        }
+      : {
+          eventId: value.eventId,
+          method: "qr" as const,
+          token: value.token ?? "",
+        },
+  );
+
+export type ScanInput = z.infer<typeof scanSchema>;
+
 /**
  * Flatten Zod issues into { fieldName: firstMessage } so a form can show each
  * error under its own input. Nested paths keep their top-level field name.

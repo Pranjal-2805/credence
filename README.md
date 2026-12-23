@@ -17,8 +17,8 @@ feedback is clustered into themes and every AI claim is checked against real res
 | M0 | Repository, schema + migration, seed data, login, role guard, dashboard shell | **done** |
 | M1 | Event CRUD, publish/close, public event page | **done** |
 | M2 | Registration, QR tickets, email | **done** |
-| M3 | Scanner + atomic duplicate-proof check-in | next |
-| M4 | Certificates + public verification | |
+| M3 | Scanner + atomic duplicate-proof check-in | **done** |
+| M4 | Certificates + public verification | next |
 | M5 | AI feedback themes + validated recap | |
 | M6 | Tests, deployment, demo rehearsal | |
 
@@ -57,6 +57,25 @@ Until those are set, keep `DEV_OUTBOX=1`: every ticket email (QR inlined) is sav
 
 Participants never log in — they use the public event link.
 
+## Door check-in (M3)
+
+Staff and organizers open `/scan` on a phone or laptop, pick the event, and either scan the ticket QR
+with the camera or type the `TICKET-123456` code printed under it. The result banner always states
+the outcome in words as well as colour:
+
+| Result | HTTP | Meaning |
+|---|---|---|
+| **Checked in** (green) | 200 | This scan created the one check-in row |
+| **Already checked in** (amber) | 409 | The unique constraint blocked a second row; the time and staff name are shown |
+| **Wrong event** (red) | 422 | The ticket belongs to a different event (named) |
+| **Invalid ticket** (red) | 404 | No registration matches that QR or code |
+| **Event closed** (red) | 403 | Draft or closed events do not accept check-ins |
+
+Manual codes are capped at 10 attempts per minute per staff account; scanning pauses after each
+ticket so the same QR is not sent twice while it is still in frame. `/organizer/events/[id]/attendance`
+shows SQL-computed attendance metrics plus a searchable/filterable attendee table, and
+`GET /api/events/[id]/metrics` returns the same numbers as JSON.
+
 ## Scripts
 
 | Command | What it does |
@@ -86,8 +105,9 @@ Participants never log in — they use the public event link.
 |---|---|
 | Event lifecycle is one-way: draft → published → closed | `src/app/api/events/[id]/status/route.ts` — the expected status is repeated in each UPDATE's WHERE clause. Closed events and published slugs are locked in `src/app/api/events/[id]/route.ts` |
 | One registration per email per event | `registrations_event_email_unique` in `src/db/schema.ts` |
-| **A person can be checked in only once** | `UNIQUE(check_ins.registration_id)` in `src/db/schema.ts` |
-| A ticket cannot be reused by a different event | the atomic `INSERT … SELECT … ON CONFLICT DO NOTHING` in `src/app/api/scan/route.ts` (M3) |
+| **A person can be checked in only once** | `UNIQUE(check_ins.registration_id)` in `src/db/schema.ts` + the single-statement insert in `src/lib/checkin.ts` |
+| A ticket cannot be reused by a different event | the atomic `INSERT … SELECT … ON CONFLICT (registration_id) DO NOTHING` in `src/lib/checkin.ts` (called by `src/app/api/scan/route.ts`, M3) — the same statement requires the matching event and `e.status = 'published'` |
+| Manual ticket codes cannot be guessed quickly | `src/app/api/scan/route.ts` — 10 manual attempts per minute per signed-in account |
 | Ticket QR carries no personal data | `src/lib/tickets.ts` (random token, only its SHA-256 is stored) |
 | A resend can't leak or break a ticket | `src/app/api/events/[id]/resend-ticket/route.ts` — the new token is only emailed, never returned; the old QR stops working; a failed send restores it |
 | AI cannot invent evidence | `src/lib/feedback.ts` (M5) — every cited response ID is checked against the DB |
