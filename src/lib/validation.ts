@@ -59,6 +59,111 @@ export const eventStatusActionSchema = z.object({
   }),
 });
 
+// ---------------------------------------------------------------------------
+// Registration (public). A participant is either a student or an external
+// attendee, and each type has its own required fields.
+//
+// Emails are trimmed + lowercased BEFORE they reach the database, so
+// "Asha@Example.com" and "asha@example.com" count as the same person and cannot
+// create two registrations.
+// ---------------------------------------------------------------------------
+
+/** Treat "" / whitespace-only inputs as "not provided" so optional fields stay clean. */
+const emptyToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const nameField = z
+  .string()
+  .trim()
+  .min(2, "Enter your full name")
+  .max(120, "Name must be at most 120 characters");
+
+const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(200, "Email must be at most 200 characters")
+  .pipe(z.email("Enter a valid email address"));
+
+const collegeField = z
+  .string()
+  .trim()
+  .min(2, "Enter your college or institute")
+  .max(160, "College must be at most 160 characters");
+
+const rollNumberField = z
+  .string()
+  .trim()
+  .min(2, "Enter your roll number")
+  .max(30, "Roll number must be at most 30 characters")
+  .regex(/^[A-Za-z0-9][A-Za-z0-9/-]*$/, "Use letters, digits, dashes and slashes only");
+
+const departmentField = z
+  .string()
+  .trim()
+  .min(2, "Enter your department")
+  .max(80, "Department must be at most 80 characters");
+
+const organizationField = z
+  .string()
+  .trim()
+  .min(2, "Enter your organization or institute")
+  .max(120, "Organization must be at most 120 characters");
+
+/** Phone: 10–13 digits, allowing a leading +, spaces, dashes, dots and brackets. */
+function isValidPhone(value: string): boolean {
+  if (!/^\+?[0-9\s().-]+$/.test(value)) return false;
+  const digits = value.replace(/[^0-9]/g, "");
+  return digits.length >= 10 && digits.length <= 13;
+}
+
+const phoneError = "Enter a valid phone number (10–13 digits)";
+
+const requiredPhoneField = z.preprocess(
+  emptyToUndefined,
+  z
+    .string({ error: "Enter your phone number" })
+    .trim()
+    .max(24, "Phone number is too long")
+    .refine(isValidPhone, phoneError),
+);
+
+const optionalPhoneField = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .trim()
+    .max(24, "Phone number is too long")
+    .refine((value) => isValidPhone(value), phoneError)
+    .optional(),
+);
+
+export const registrationSchema = z.discriminatedUnion("participantType", [
+  z.object({
+    participantType: z.literal("student"),
+    name: nameField,
+    email: emailField,
+    college: collegeField,
+    rollNumber: rollNumberField,
+    department: departmentField,
+    phone: optionalPhoneField,
+  }),
+  z.object({
+    participantType: z.literal("external"),
+    name: nameField,
+    email: emailField,
+    college: collegeField,
+    organization: organizationField,
+    phone: requiredPhoneField,
+  }),
+]);
+
+export type RegistrationInput = z.infer<typeof registrationSchema>;
+
+/** Body of POST /api/events/[id]/resend-ticket — re-sends a ticket to one email. */
+export const resendTicketSchema = z.object({ email: emailField });
+export type ResendTicketInput = z.infer<typeof resendTicketSchema>;
+
 /**
  * Flatten Zod issues into { fieldName: firstMessage } so a form can show each
  * error under its own input. Nested paths keep their top-level field name.

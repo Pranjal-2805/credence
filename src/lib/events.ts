@@ -9,10 +9,9 @@ import type { Event } from "@/db/schema";
  * today; the registration endpoint in M2 will use the exact same check.
  */
 
-export type RegistrationAvailability = {
-  open: boolean;
-  reason: "open" | "draft" | "closed" | "deadline_passed" | "started";
-};
+export type RegistrationAvailability =
+  | { open: true; reason: "open" }
+  | { open: false; reason: "draft" | "closed" | "deadline_passed" | "started" };
 
 type EventTiming = Pick<Event, "status" | "startsAt" | "registrationDeadline">;
 

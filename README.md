@@ -16,8 +16,8 @@ feedback is clustered into themes and every AI claim is checked against real res
 |---|---|---|
 | M0 | Repository, schema + migration, seed data, login, role guard, dashboard shell | **done** |
 | M1 | Event CRUD, publish/close, public event page | **done** |
-| M2 | Registration, QR tickets, email | next |
-| M3 | Scanner + atomic duplicate-proof check-in | |
+| M2 | Registration, QR tickets, email | **done** |
+| M3 | Scanner + atomic duplicate-proof check-in | next |
 | M4 | Certificates + public verification | |
 | M5 | AI feedback themes + validated recap | |
 | M6 | Tests, deployment, demo rehearsal | |
@@ -43,6 +43,10 @@ Generate a session secret with:
 ```bash
 openssl rand -base64 32
 ```
+
+**Email in development:** real ticket emails need Brevo SMTP credentials (`SMTP_USER`, `SMTP_PASS`).
+Until those are set, keep `DEV_OUTBOX=1`: every ticket email (QR inlined) is saved as an openable
+`.html` file under `scripts/outbox/`, and the ticket page still works either way.
 
 ## Demo accounts
 
@@ -85,6 +89,7 @@ Participants never log in — they use the public event link.
 | **A person can be checked in only once** | `UNIQUE(check_ins.registration_id)` in `src/db/schema.ts` |
 | A ticket cannot be reused by a different event | the atomic `INSERT … SELECT … ON CONFLICT DO NOTHING` in `src/app/api/scan/route.ts` (M3) |
 | Ticket QR carries no personal data | `src/lib/tickets.ts` (random token, only its SHA-256 is stored) |
+| A resend can't leak or break a ticket | `src/app/api/events/[id]/resend-ticket/route.ts` — the new token is only emailed, never returned; the old QR stops working; a failed send restores it |
 | AI cannot invent evidence | `src/lib/feedback.ts` (M5) — every cited response ID is checked against the DB |
 
 ## Docs

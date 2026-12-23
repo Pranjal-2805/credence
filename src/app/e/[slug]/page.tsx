@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RegistrationForm } from "@/components/registration-form";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { formatEventDateTime } from "@/lib/datetime";
@@ -16,9 +16,11 @@ import { registrationAvailability } from "@/lib/events";
  * open. Drafts are invisible: they answer 404 (not "forbidden"), so a visitor
  * cannot even confirm that an unpublished event exists.
  *
- * The registration form itself is added here in M2; this page already decides
- * exactly when it should be shown, using the same rule helper the registration
- * API will use.
+ * When registration is open, the sign-up form is rendered here. Its
+ * availability rule comes from registrationAvailability() — the same helper
+ * the registration API uses, so the page and the endpoint can never disagree.
+ * The form itself is a client component; the decision to show it is made here
+ * on the server from the database row.
  */
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -110,22 +112,29 @@ export default async function PublicEventPage({ params }: PageProps) {
               </div>
             </div>
 
-            <Separator />
+          </CardContent>
+        </Card>
 
+        <Card id="register">
+          <CardHeader>
+            <CardTitle>
+              {availability.reason === "open" ? "Register for this event" : "Registration"}
+            </CardTitle>
+            <CardDescription>
+              {availability.reason === "open"
+                ? "Students and external participants both register from this page. One registration per email."
+                : "Registration is currently closed for this event."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             {availability.reason === "open" ? (
-              <div className="rounded-lg border border-dashed px-4 py-3 text-sm">
-                <p className="font-medium">Registration is open</p>
-                <p className="mt-1 text-muted-foreground">
-                  The sign-up form arrives in the next milestone (M2): students and external
-                  participants will register here and receive their QR ticket on screen and by
-                  email.
-                </p>
-              </div>
+              <RegistrationForm eventId={event.id} />
             ) : availability.reason === "deadline_passed" && deadline ? (
               <div className="rounded-lg border border-dashed px-4 py-3 text-sm">
                 <p className="font-medium">Registration closed</p>
                 <p className="mt-1 text-muted-foreground">
-                  The registration deadline was {formatEventDateTime(deadline)}.
+                  The registration deadline was {formatEventDateTime(deadline)}. New registrations
+                  are closed — if you already registered, check your inbox for your ticket.
                 </p>
               </div>
             ) : availability.reason === "started" ? (
