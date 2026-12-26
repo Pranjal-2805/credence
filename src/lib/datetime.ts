@@ -27,6 +27,16 @@ export function formatEventDateTime(date: Date): string {
   return `${dateTimeFormatter.format(date)} ${EVENT_TIME_ZONE_LABEL}`;
 }
 
+const dateFormatter = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeZone: EVENT_TIME_ZONE,
+});
+
+/** "14 Feb 2027" — for compact places like the certificate PDF. */
+export function formatEventDate(date: Date): string {
+  return dateFormatter.format(date);
+}
+
 const inputPartsFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: EVENT_TIME_ZONE,
   year: "numeric",

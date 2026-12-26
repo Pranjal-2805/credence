@@ -51,7 +51,7 @@ function statusNote(event: Event): string {
     case "started":
       return "Published — the event has started, so registration is closed.";
     case "closed":
-      return "Closed — registration is off and event details are locked.";
+      return "Closed — registration is off, event details are locked, and certificates can now be issued.";
     default:
       return "Draft — only organizers can see this. Publish it to activate the public link.";
   }
@@ -98,6 +98,9 @@ export default async function OrganizerEventPage({ params }: PageProps) {
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link href={`/organizer/events/${event.id}/attendance`}>Attendance</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/organizer/events/${event.id}/certificates`}>Certificates</Link>
           </Button>
           {event.status === "published" ? (
             <Button asChild size="sm">
@@ -222,7 +225,14 @@ export default async function OrganizerEventPage({ params }: PageProps) {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Next milestones: certificates and public verification (M4), AI feedback recap (M5).
+        Next milestone: AI feedback recap (M5). After closing an event, use{" "}
+        <Link
+          href={`/organizer/events/${event.id}/certificates`}
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Certificates
+        </Link>{" "}
+        to issue verifiable PDFs for checked-in attendees.
       </p>
     </div>
   );

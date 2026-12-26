@@ -163,6 +163,9 @@ export default async function EventAttendancePage({ params, searchParams }: Page
             <Button asChild variant="outline" size="sm">
               <Link href={`/organizer/events/${event.id}/registrations`}>Registrations</Link>
             </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/organizer/events/${event.id}/certificates`}>Certificates</Link>
+            </Button>
           </div>
         </div>
       </div>

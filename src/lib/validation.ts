@@ -226,6 +226,27 @@ export const scanSchema = z
 
 export type ScanInput = z.infer<typeof scanSchema>;
 
+// ---------------------------------------------------------------------------
+// Certificates (M4). A verification code is 16 random bytes in base64url =
+// 22 URL-safe characters. Checking the shape first means an obviously bogus
+// /verify/<code> never reaches the database.
+// ---------------------------------------------------------------------------
+
+export const CERTIFICATE_CODE_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+
+export const certificateCodeSchema = z
+  .string()
+  .regex(CERTIFICATE_CODE_PATTERN, "Invalid certificate verification code");
+
+/** Body of PATCH /api/certificates/[code] — revoke or restore one certificate. */
+export const certificateStatusUpdateSchema = z.object({
+  status: z.enum(["valid", "revoked"], {
+    error: "Status must be either “valid” or “revoked”",
+  }),
+});
+
+export type CertificateStatusUpdateInput = z.infer<typeof certificateStatusUpdateSchema>;
+
 /**
  * Flatten Zod issues into { fieldName: firstMessage } so a form can show each
  * error under its own input. Nested paths keep their top-level field name.
